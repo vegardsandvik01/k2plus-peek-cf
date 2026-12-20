@@ -1,0 +1,49 @@
+{
+  "rect": [
+    59,
+    39,
+    29,
+    6
+  ],
+  "row_index": 0,
+  "row_y": 39,
+  "locked": true,
+  "row_averages": [
+    147.77,
+    132.29,
+    119.45,
+    109.11,
+    101.25,
+    95.79
+  ],
+  "probe_point": [
+    69,
+    71
+  ],
+  "calib_offset": 0.0,
+  "calib_scale": 1.0,
+  "rect_size_mm": [
+    19.713017632547913,
+    4.3667713036460345
+  ],
+  "mm_per_px_horizontal": 0.6797592287085488,
+  "mm_per_px_vertical": 0.727795217274339,
+  "px_per_layer": 0.4122038629540985,
+  "layer_height_mm": 0.3,
+  "first_layer_height_mm": 0.3,
+  "specimen_height_mm": 65.0,
+  "camera_distance_mm": 170.0,
+  "camera_tilt_deg": 14.0,
+  "image_rotation_deg": 90,
+  "image_flip_horizontal": false,
+  "emissivity": 0.95,
+  "emissivity_mode": "kelvin",
+  "reflected_temp_c": null,
+  "valid_min_temp_c": 60.0,
+  "deposition_rise_c": 25.0,
+  "deposition_refractory_s": 0.3,
+  "auto_lock_after_layers": 10,
+  "layer_start_guard_s": 1.0,
+  "layer_end_guard_s": 0.5,
+  "zhop_threshold_mm": 0.05
+}
