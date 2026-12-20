@@ -1,0 +1,266 @@
+--- stock/custom_macro.py
++++ modified/custom_macro.py
+@@ -19,9 +19,9 @@
+         self.gcode.register_command("CX_PRINT_DRAW_ONE_LINE", self.cmd_CX_PRINT_DRAW_ONE_LINE, desc=self.cmd_CX_PRINT_DRAW_ONE_LINE_help)
+         self.gcode.register_command("CX_ROUGH_G28", self.cmd_CX_ROUGH_G28, desc=self.cmd_CX_ROUGH_G28_help)
+         self.gcode.register_command("CX_NOZZLE_CLEAR", self.cmd_CX_NOZZLE_CLEAR, desc=self.cmd_CX_NOZZLE_CLEAR_help)
+-        self.default_extruder_temp = config.getfloat("default_extruder_temp", default=240.0)
++        self.default_extruder_temp = config.getfloat("default_extruder_temp", default=300.0)
+         self.default_bed_temp = config.getfloat("default_bed_temp", default=50.0)
+-        self.g28_ext_temp = config.getfloat("g28_ext_temp", default=140.0)
++        self.g28_ext_temp = config.getfloat("g28_ext_temp", default=300.0)
+         self.nozzle_clear = config.getboolean('nozzle_clear', True)
+         self.calibration = config.getint('calibration', default=0)
+         self.leveling_calibration = 0
+@@ -97,10 +97,10 @@
+ 
+     cmd_CX_ROUGH_G28_help = "rough G28"
+     def cmd_CX_ROUGH_G28(self, gcmd):
+-        self.extruder_temp = gcmd.get_float('EXTRUDER_TEMP', default=self.default_extruder_temp, minval=180.0, maxval=320.0)
++        self.extruder_temp = gcmd.get_float('EXTRUDER_TEMP', default=self.default_extruder_temp, minval=180.0, maxval=550.0)
+         self.g28_ext_temp = self.extruder_temp - 70
+-        if self.g28_ext_temp > 180.0:
+-            self.g28_ext_temp = 180.0
++        if self.g28_ext_temp > 255.0:
++            self.g28_ext_temp = 255.0
+         try:
+             self.prtouch = self.printer.lookup_object('prtouch_v2')
+         except:
+--- stock/gcode_macro.cfg
++++ modified/gcode_macro.cfg
+@@ -527,7 +527,7 @@
+ gcode:
+   {% set EXTRUDER_TEMP = params.EXTRUDER_TEMP|default(220)|float %}
+   {% set BED_TEMP = params.BED_TEMP|default(60)|float %}
+-  {% set EXTRUDER_WAITTEMP = (140.0|float)|int %}
++  {% set EXTRUDER_WAITTEMP = (255.0|float)|int %}
+   {% set WAIT_TEMP = params.WAIT_TEMP|default(0)|int %}
+   M106 S0  #需要关闭模型风扇
+   M140 S{BED_TEMP}
+@@ -571,7 +571,7 @@
+ [gcode_macro START_PRINT]
+ variable_prepare: 0
+ gcode:
+-  BOX_START_PRINT
++  #BOX_START_PRINT # ______________________________________________________________________________________
+   G90
+   SET_GCODE_OFFSET Z=0
+   {% set g28_extruder_temp = printer.custom_macro.g28_ext_temp %}
+@@ -580,7 +580,7 @@
+   {% set BED_TEMP = params.BED_TEMP|default(60)|float %}
+   {% set EXTRUDER_TEMP = params.EXTRUDER_TEMP|default(220)|float %}
+   # {% set EXTRUDER_WAITTEMP = (EXTRUDER_TEMP/1.5|float)|int %}
+-  {% set EXTRUDER_WAITTEMP = (140.0|float)|int %}
++  {% set EXTRUDER_WAITTEMP = (255.0|float)|int %}
+   # {% set y_park = printer.toolhead.axis_maximum.y/2 %}
+   {% if printer['gcode_macro START_PRINT'].prepare|int == 0 %}
+     {action_respond_info("print prepared 111")}
+@@ -592,28 +592,30 @@
+     SET_VELOCITY_LIMIT ACCEL=5000 ACCEL_TO_DECEL=5000
+     G28
+     # 精擦嘴
+-    NOZZLE_CLEAR
++    # NOZZLE_CLEAR
+     # BOX_GO_TO_EXTRUDE_POS#M1500
+     M104 S{EXTRUDER_WAITTEMP}
+     M190 S{params.BED_TEMP}
+     M109 S{EXTRUDER_WAITTEMP}
+-    BOX_NOZZLE_CLEAN#M1501
++    # BOX_NOZZLE_CLEAN#M1501
+     # Z_TILT_ADJUST
+     # BOX_GO_TO_EXTRUDE_POS#M1500
+     #M190 S{params.BED_TEMP}
+     # BOX_NOZZLE_CLEAN#M1501
+     # 精归零
+-    NEXT_HOMEZ_NACCU
+-    G28 Z
++    # NEXT_HOMEZ_NACCU
++    # G28 Z
+     # BED_MESH_CALIBRATE
+     # CXSAVE_CONFIG
++    BED_MESH_CLEAR
++    BED_MESH_CALIBRATE # lagt inn 8.11.2026
+   {% else %}
+     PRINT_PREPARE_CLEAR
+   {% endif %}
+   M140 S{params.BED_TEMP}
+   M104 S{params.EXTRUDER_TEMP}
+   # G1 Z5 F600
+-  BOX_GO_TO_EXTRUDE_POS#M1500
++  #BOX_GO_TO_EXTRUDE_POS#M1500________________________________________________________________________
+   M190 S{params.BED_TEMP}
+   M109 S{params.EXTRUDER_TEMP} ;wait nozzle heating
+   M220 S100 ;Reset Feedrate
+@@ -627,7 +629,7 @@
+   # M106 S255
+   # G4 P2000
+   # M107
+-  BOX_NOZZLE_CLEAN#M1501
++  #BOX_NOZZLE_CLEAN#M1501__________________________________________________________________________________
+   # G1 X350 Y150 F12000
+   # G1 Z0.2 F600
+   # G1 X350 Y0 E15 F6000
+@@ -664,7 +666,7 @@
+     {% endif %}
+     G90
+     {% set y_park = printer.toolhead.axis_maximum.y/2 %}
+-    {% set x_park = printer.toolhead.axis_maximum.x|float - 10.0 %}
++    {% set x_park = 310 %}
+     G1 X{x_park} Y{y_park} F30000
+   {% else %}
+     {action_respond_info("end print xyz_axes is NULL\n")}
+@@ -740,7 +742,7 @@
+   ##### set park positon for x and y #####
+   # default is your max posion from your printer.cfg
+   {% set y_park = printer.toolhead.axis_maximum.y/2 %}
+-  {% set x_park = printer.toolhead.axis_maximum.x|float - 10.0 %}
++  {% set x_park = 310 %}
+   ##### calculate save lift position #####
+   {% set max_z = printer["gcode_macro PRINTER_PARAM"].max_z_position|float %}
+   {% set act_z = printer.toolhead.position.z|float %}
+@@ -1158,10 +1160,12 @@
+ 
+   {% if printer['gcode_macro START_PRINT'].prepare|int == 0 %}
+     PRINT_PREPARED
+-    BED_MESH_CLEAR
+-    NOZZLE_CLEAR
+-    NEXT_HOMEZ_NACCU
+-    G28 Z
++    
++    #NOZZLE_CLEAR # 07.11.2026
++    #NEXT_HOMEZ_NACCU  #________________07.11.2026
++    G28
++    #BED_MESH_CLEAR
++    #BED_MESH_CALIBRATE ______kommentert ut 8.11.2026
+   {% endif %}
+ 
+   M204 S5000
+--- stock/printer.cfg
++++ modified/printer.cfg
+@@ -143,23 +143,24 @@
+ enable_pin:!nozzle_mcu:PB2
+ microsteps:16
+ rotation_distance:6.9
+-nozzle_diameter:0.400
++nozzle_diameter:0.600
+ filament_diameter:1.750
+ heater_pin:nozzle_mcu:PB8
+-sensor_type: my_thermistor
++sensor_type: PT1000
++pullup_resistor: 4700
+ sensor_pin:nozzle_mcu:PA0
+ pressure_advance: 0.038
+ pressure_advance_smooth_time: 0.038
+-control:pid
+-pid_kp: 14.296
+-pid_ki: 1.271
+-pid_kd: 40.206
+-high_temp_value: 280
++#control:pid
++#pid_kp: 14.296
++#pid_ki: 1.271
++#pid_kd: 40.206
++high_temp_value: 550
+ pid_kp_high_temp: 16.443
+ pid_ki_high_temp:  1.370
+ pid_kd_high_temp: 49.329
+ min_temp:-30# 0  20240326
+-max_temp:390
++max_temp:550
+ 
+ 
+ [heater_bed]
+@@ -334,7 +335,7 @@
+ accel_per_hz: 100
+ 
+ [prtouch_v3]
+-z_offset: 0
++#z_offset: 0
+ speed: 5
+ samples: 1
+ samples_result: average
+@@ -362,9 +363,9 @@
+ 
+ [bed_mesh]
+ speed: 100
+-mesh_min: 5,5
+-mesh_max: 345,345
+-probe_count:9,9
++mesh_min: 125,5  # 25,5
++mesh_max: 225,315 #325,325
++probe_count:3,3
+ mesh_pps: 2, 2
+ fade_start: 5.0 
+ fade_end: 50.0
+@@ -438,3 +439,71 @@
+ release_gcode:
+   {action_respond_info("z2 Photoelectric switch triggered")}
+ 
++
++[gcode_macro NOZZLE_CLEAR]
++rename_existing: NOZZLE_CLEAR_ORIGINAL
++gcode:
++  M118 NOZZLE_CLEAR disabled (Goliath hotend installed)
++
++
++[gcode_macro CX_NOZZLE_CLEAR]
++rename_existing: CX_NOZZLE_CLEAR_ORIGINAL
++gcode:
++  M118 Nozzle wipe disabled (Goliath hotend installed)
++
++
++
++[gcode_macro BOX_GO_TO_EXTRUDE_POS]
++rename_existing: BOX_GO_TO_EXTRUDE_POS_ORIGINAL
++gcode:
++  M118 BOX_GO_TO_EXTRUDE_POS disabled - custom toolhead
++
++[gcode_macro BOX_NOZZLE_CLEAN]
++rename_existing: BOX_NOZZLE_CLEAN_ORIGINAL
++gcode:
++  M118 BOX_NOZZLE_CLEAN disabled - custom toolhead
++
++
++
++[gcode_macro BOX_MOVE_TO_CUT]
++rename_existing: BOX_MOVE_TO_CUT_ORIGINAL
++gcode:
++  M118 BOX_MOVE_TO_CUT disabled - custom toolhead
++
++#*# <---------------------- SAVE_CONFIG ---------------------->
++#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.
++#*#
++#*# [box]
++#*# cut_pos_x = -8.20
++#*#
++#*# [input_shaper]
++#*# shaper_type_x = ei
++#*# shaper_freq_x = 41.6
++#*# shaper_type_y = zv
++#*# shaper_freq_y = 43.0
++#*#
++#*# [bed_mesh default]
++#*# version = 1
++#*# points =
++#*# 	  0.586000, 0.614000, 0.606000
++#*# 	  -0.004000, -0.012000, -0.072000
++#*# 	  -0.005000, 0.009000, 0.016000
++#*# x_count = 3
++#*# y_count = 3
++#*# mesh_x_pps = 2
++#*# mesh_y_pps = 2
++#*# algo = bicubic
++#*# tension = 0.2
++#*# min_x = 125.0
++#*# max_x = 225.0
++#*# min_y = 5.0
++#*# max_y = 315.0
++#*#
++#*# [extruder]
++#*# control = pid
++#*# pid_kp = 25.798
++#*# pid_ki = 2.205
++#*# pid_kd = 75.460
++#*#
++#*# [prtouch_v3]
++#*# z_offset = -0.000
